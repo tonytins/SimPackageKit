@@ -1,5 +1,5 @@
 
-/// Protocol to obtain lot informations
+/// Protocol to obtain lot information
 protocol LotProvider {
     
     /// Folders where the character files are stored

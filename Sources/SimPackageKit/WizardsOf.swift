@@ -1,5 +1,3 @@
-
-
 /// Contains a interface that can be used to display the Wizard GUI
 protocol WizardForm {
     
@@ -17,11 +15,11 @@ protocol WizardForm {
 }
 
 
-/// Cotnains a interface must implemented by the first step of the wizard chain
+/// Contains a interface must implemented by the first step of the wizard chain
 protocol WizardEntry : WizardForm {
     
     /// Returns a short description of this wizard
-    var wizardEscription: String { get set }
+    var wizardDescription: String { get set }
     
     /// Returns the title of the wizard
     var wizardCaption: String { get set }

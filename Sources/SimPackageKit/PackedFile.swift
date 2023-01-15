@@ -78,6 +78,6 @@ protocol PackedFileDescriptor {
     ///   - fire: True if you want to fire a changedUserData() evebt
     func setUserData(data: [UInt], fire: Bool)
     
-    /// Returns the defualt string to display in the resource list
+    /// Returns the default string to display in the resource list
     func toResListString() -> String
 }
