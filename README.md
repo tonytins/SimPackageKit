@@ -1,6 +1,8 @@
 # SimPackageKit
 
 <p align="center">
+<img src="./docs/imgs/mysim-wordmark.svg">
+<br>
 <img alt="GitHub" src="https://img.shields.io/github/license/tonytins/SimPackageKit"> <img alt="GitHub commit activity" src="https://img.shields.io/github/commit-activity/w/tonytins/SimPackageKit"> <br> <img src="https://img.shields.io/codeclimate/maintainability-percentage/tonytins/SimPackageKit" alt="Code Climate maintainability">
 <img src="https://img.shields.io/codeclimate/tech-debt/tonytins/SimPackageKit" alt="Code Climate technical debt">
 </p>
