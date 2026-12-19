@@ -19,6 +19,9 @@ public enum PackageError: Error, Equatable, Sendable {
 
     /// A position is outside the package's resource index.
     case indexOutOfRange(position: Int, count: Int)
+
+    /// A size or offset does not fit a 32-bit field in the package format.
+    case sizeTooLarge(field: String, value: UInt64, maximum: UInt32)
 }
 
 extension PackageError: LocalizedError {
@@ -38,6 +41,8 @@ extension PackageError: LocalizedError {
             return "Out of range: \(field) at offset \(offset) with length \(length), file is \(fileSize) bytes."
         case .indexOutOfRange(let position, let count):
             return "Index position \(position) is out of range for \(count) resources."
+        case .sizeTooLarge(let field, let value, let maximum):
+            return "Size too large: \(field) is \(value), maximum is \(maximum)."
         }
     }
 }

@@ -23,8 +23,8 @@ public struct PackageFile: Sendable {
 
     let header: PackageHeader
     let holes: [PackageHole]
-    private let compressedFileList: CompressedFileList
-    private let storage: Data
+    let compressedFileList: CompressedFileList
+    let storage: Data
 
     /// Opens a package from its bytes.
     ///
@@ -53,7 +53,8 @@ public struct PackageFile: Sendable {
     ///
     /// The header and index are written from the parsed values. Every other
     /// byte, including resource data, holes, and reserved words, stays as it
-    /// was read.
+    /// was read. To lay the resources out again with compression, use
+    /// ``encoded(compressing:)``.
     public func encoded() -> Data {
         var output = storage
         let entries = encodedIndex()
@@ -65,6 +66,28 @@ public struct PackageFile: Sendable {
         let start = output.startIndex
         output.replaceSubrange(start..<(start + headerBytes.count), with: headerBytes)
         return output
+    }
+
+    /// Writes the package with its resources laid out again, compressing the
+    /// resources at the given positions in ``index``.
+    ///
+    /// Resources stay in index order, holes are omitted, and every offset and
+    /// size is recalculated. Resources not listed in `positions` keep their
+    /// stored bytes, compressed or plain. Existing directory resources are
+    /// dropped and replaced by a new directory listing every compressed
+    /// resource in a version 1.1 package; version 1.0 packages get no
+    /// directory.
+    ///
+    /// - Parameter positions: Positions in ``index`` whose resources should be
+    ///   encoded with RefPack. Directory positions are ignored.
+    /// - Returns: The rebuilt package bytes.
+    /// - Throws: ``PackageError/indexOutOfRange(position:count:)`` when a
+    ///   position is outside ``index``,
+    ///   ``PackageError/sizeTooLarge(field:value:maximum:)`` when a size or
+    ///   offset does not fit a 32-bit field, or a ``PackedFileError`` when a
+    ///   selected resource cannot be decoded or is too large to encode.
+    public func encoded(compressing positions: [Int]) throws -> Data {
+        try PackageWriter.encode(self, compressing: positions)
     }
 
     /// Returns the bytes a resource occupies in the package.

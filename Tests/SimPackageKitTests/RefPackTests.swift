@@ -77,7 +77,7 @@ private let roundTripCases: [RoundTripCase] = [
         0x04, 0x03,
         0xFC,
     ]))
-    #expect(try RefPack.isCompressed(compressed))
+    #expect(RefPack.isCompressed(compressed))
     #expect(RefPack.uncompressedSize(in: compressed) == 8)
     #expect(try RefPack.decompress(compressed, uncompressedSize: 8) == input)
 }

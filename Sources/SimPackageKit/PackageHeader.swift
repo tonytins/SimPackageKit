@@ -104,6 +104,35 @@ struct PackageHeader: Equatable, Sendable {
     }
 
     func encoded() -> [UInt8] {
+        encoded(
+            indexCount: indexCount,
+            indexOffset: indexOffset,
+            indexSize: indexSize,
+            holeCount: holeCount,
+            holeOffset: holeOffset,
+            holeSize: holeSize
+        )
+    }
+
+    func encoded(indexCount: UInt32, indexOffset: UInt32, indexSize: UInt32) -> [UInt8] {
+        encoded(
+            indexCount: indexCount,
+            indexOffset: indexOffset,
+            indexSize: indexSize,
+            holeCount: 0,
+            holeOffset: 0,
+            holeSize: 0
+        )
+    }
+
+    private func encoded(
+        indexCount: UInt32,
+        indexOffset: UInt32,
+        indexSize: UInt32,
+        holeCount: UInt32,
+        holeOffset: UInt32,
+        holeSize: UInt32
+    ) -> [UInt8] {
         var bytes: [UInt8] = []
         bytes.reserveCapacity(headerLength)
         bytes.append(contentsOf: Self.identifier)

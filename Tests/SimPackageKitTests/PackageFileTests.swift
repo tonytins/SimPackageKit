@@ -323,4 +323,12 @@ import Testing
         PackageError.indexOutOfRange(position: 3, count: 2).errorDescription
             == "Index position 3 is out of range for 2 resources."
     )
+    #expect(
+        PackageError.sizeTooLarge(
+            field: "resource size",
+            value: UInt64(UInt32.max) + 1,
+            maximum: UInt32.max
+        ).errorDescription
+            == "Size too large: resource size is 4294967296, maximum is 4294967295."
+    )
 }
