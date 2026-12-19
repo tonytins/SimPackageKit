@@ -8,12 +8,11 @@
 
 SimPackageKit is a personal project that I'm working on to make it easier to interact with ``.package`` files for Sims 2 or later.
 
-## Requirements
+## Quick Start
 
-- Swift 6+
-- IDEs or Editors
-  - Xcode
-  - VSCode (or VSCodium)
+### Prerequisites
+
+- Swift 6 or later
 
 ## Disclaimer
 

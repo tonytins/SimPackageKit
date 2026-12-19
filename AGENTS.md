@@ -1,0 +1,143 @@
+# Project Guidelines
+
+## Project structure
+
+SimPackageKit is a Swift library for reading and writing `.package` files from The Sims 2 and later, by Tony Bark. It re-implements the package model from SimPE, the .NET editor for the same files, in Swift. SimPE is a reference only: it is never a runtime dependency, and this project's decisions win where the two disagree.
+
+At the root:
+
+- `Sources/SimPackageKit/` holds the library. `PackageFile.swift` covers the package, its header, and its index; `PackedFile.swift` covers packed files, descriptors, and aliases; `SimPackageKit.swift` holds the protocols the two share.
+- `Tests/SimPackageKitTests/` covers it with Swift Testing.
+- `Package.swift` defines the `SimPackageKit` library product and its targets.
+- `Example/` is a separate SwiftPM package that consumes the library through a local path dependency (`..`). It exists to check the library from a client's side, and must never become part of the library itself.
+- `SimPE.local/` is a git-ignored checkout of SimPE, kept as reference material. Read it; don't depend on it.
+
+### Compatibility and platforms
+
+The library's public API and the files it writes are the compatibility promise. The game and other tools read these packages, so a change that only this library understands is a breaking change.
+
+Favor forward compatibility: older readers should safely handle what newer writers produce. That is what gives the best backwards compatibility, since newer versions can evolve without breaking existing consumers.
+
+- Keep existing meaning stable. Add new behavior as optional, named extensions instead of changing what existing fields, values, or operations mean.
+- Let readers skip, ignore, or preserve what they don't know. Give each extension a clear boundary or marker, and state whether an unknown one is optional or required.
+- Keep a complete core that older readers understand on their own; additions enrich it rather than becoming required.
+- Move the version or format only for a change older readers can't safely handle, and reject unsupported versions or required features with a clear error.
+- Test both directions: old data with the new reader, and new optional data with a reader that doesn't know it.
+- Add only the compatibility behavior the format needs, without speculative extension machinery.
+- Port what the format does, not how SimPE's code did it, and match the behavior tools and the game rely on.
+- The package declares no platform minimums beyond SwiftPM's defaults and imports nothing outside the standard library today. Keep it that way unless a requirement needs more. Linux is expected to work; Windows and the Apple mobile platforms are untested, and nothing may claim otherwise.
+
+## Build and test
+
+```sh
+swift build # must build with no new warnings
+swift test  # the tests
+cd Example && swift run Example # the library as a client sees it
+```
+
+The build must finish without new warnings, and the package's tests must pass. Passing tests do not prove the product works.
+
+- Run the tests when a change affects how a package is read, indexed, or written.
+- Run the `Example` package when a change touches the public API or how a target is declared.
+- Report checks that ran and anything important that could not be checked. Do not turn an unchecked test into a completed result.
+- The library has no debug switches and no scripted scenarios. Don't add either without a reason a user would recognise.
+
+## Swift
+
+- Follow the `swift-guidelines` and `swift-docc` skills in `.agents/skills`. Where they disagree with this file, this file wins.
+- Match the package's Swift 6 language mode (`swiftLanguageModes: [.v6]`) and its existing naming and formatting.
+- Use the resolved toolchain's standard library and Swift Testing as the reference for their APIs. Don't reach for a dependency when the standard library has the tool.
+- Keep state changes separate from output: validate input before changing a package's index or header, and let callers read from it without changing it.
+- Read lazily. A package file is large, so don't load or decompress its contents until a caller asks for them, and don't hold more than one copy of the data.
+- Keep dependencies few.
+
+## Dependencies
+
+Approved:
+
+- Tony Bark's packages, once one fits.
+- Apple's packages, such as `swift-argument-parser` and `swift-log`, for a tool built on this library. Swift Testing ships with the toolchain.
+- SimPE and the game's own files remain references, not runtime dependencies.
+
+Anything else needs Tony Bark's approval and must build on the supported platforms with pinned constraints. A dependency addition or version bump belongs in a change of its own and must be called out in the summary or commit message.
+
+## Public API
+
+- Keep the public surface small: what a client needs to open, read, change, and write a package, and nothing about how that is done.
+- Document every public symbol with a DocC comment. The `swift-docc` skill covers how, and `swift package generate-documentation` must stay warning-free.
+- Keep internal helpers internal. A type that leaks a dependency or an implementation detail is not public.
+- Text a client shows, such as a file's name or description, comes from the package itself; don't invent display text in the library.
+
+## Golden Rules
+
+### Design Process
+
+- **Iterate.** A first design or name is a draft. Rebuild clumsy parts as understanding improves.
+- **Ask when a decision is open**, and explain the reasoning behind what you suggest. A request that starts a discussion ("discuss", "brainstorm", a question) gets an answer, not code.
+- **Do one thing.** Give each function, type, or file one clear purpose. Split separate jobs instead of growing an old one with unrelated options.
+- **Make the pieces work together.** Prefer clear boundaries, simple inputs and outputs, and composition over monolithic machinery. Keep output free of extras and don't require interaction when composition can work.
+- **Start small and try it.** Build a prototype early, keep it portable and understandable, and rebuild the clumsy parts. Prefer reuse and plain formats over local efficiency or custom interfaces that trap the work.
+- **Keep it simple.** When approaches meet the same need, prefer the one with fewer parts, assumptions, and special cases. Don't mistake less code or a direct first version for simplicity: choose the shape that is easiest to understand, change, and get right, such as an interface that keeps policy apart from mechanism or a table in place of a branch chain. Keep complexity when a real requirement needs it; don't add machinery for a feature the project doesn't need yet.
+- **Say what you're unsure of**: assumptions, unverified behavior, and what needs testing.
+
+### Never crash (Outranks Feature Work)
+
+A crash loses the user's work, and a package holds the only copy of it. Stability outranks features.
+
+- Handle errors where they happen. A bad file, a truncated index, or a size that overflows is reported to the caller, and the library goes on. Don't swallow a failure, substitute a silent default, or show success for a step that was skipped.
+- File contents, arguments, and settings must not reach code that assumes they are valid.
+- A failure stays local to its boundary. Report it plainly, leave the package's data unchanged where possible, and keep the process running. A new kind of failure needs a focused test that triggers it.
+- Validate everything that crosses a boundary: file contents, offsets, indices, and sizes. Check sizes before converting or slicing, and check an offset against the data before reading from it.
+- Bound every loop that depends on the outside world, including a length read from the file.
+- Don't force-unwrap or trap on anything that comes from a file. A malformed package is an error, not a crash.
+
+### Reduce Cognitive Complexity
+
+- Write code so a reader can understand its behavior without carrying excessive detail in mind.
+- Make the flow of behavior easy to follow; avoid unnecessary nesting, hidden control flow, or compressed logic that forces readers to reconstruct what happens.
+- Keep necessary complexity visible rather than disguising it through indirection or shorter syntax.
+- Refactor when the result is easier to understand in context, not merely shorter or different, and preserve behavior.
+
+### Voice
+
+Trust the reader. Lead with the outcome or decision, explain only what matters, and stop. Use clear, direct language and avoid padding.
+
+- State what happened. Don't add a reason when the fact already says it.
+- Give a remedy only when it is not obvious and the reader needs it.
+- Explain uncertainty and trade-offs when they affect a decision.
+- Keep questions for decisions the reader must make.
+- Don't make software or an agent talk about itself.
+- Don't explain what the reader already knows. Assume they know the basics of the product, field, or setting, and define a term only when they're meeting it for the first time and need it.
+- Don't over-explain the work to prove it's thorough. Trust that what's shown is enough, and explain only what the reader needs to follow what happens.
+
+#### User-facing text
+
+The library's errors and documentation are what a client's users end up seeing. Tony Bark and other developers write documentation however they like.
+
+**Errors** name what failed and where, such as the offset, field, or file, and stop there.
+
+- Keep it tight: no padding, no remedies, and no advice.
+- Say what the code can see, and add only the context the caller can't see.
+- Use the format's own words where they're part of the format, such as calling a descriptor a descriptor.
+- Name things the way a Sims modder knows them.
+
+### Credits
+
+Document software in its own terms. Describe what it does and why it exists without repeatedly naming larger works that inspired it.
+
+- If another work is a meaningful inspiration, give it credit once in a dedicated `Credits` section or changelog.
+- Do not repeat that credit throughout documentation or code unless it remains necessary for context.
+- Credit directly derived code at the relevant place, such as beside the implementation in a comment.
+- Credit a comparison or adaptation separately when it is useful for understanding an edge case or a direct relationship to the larger work.
+
+## Keeping docs current
+
+Describe only what works today.
+
+- `README.md` when setup or build steps change, and this file when the layout or rules change.
+- Format notes belong beside the type that implements them, so a reader meets the rule where it applies.
+- State breaking changes, new dependencies, and anything you couldn't verify in the summary or commit message. If you notice a risk outside your task, report it rather than fixing it quietly.
+
+## Personal Configuration
+
+Keep personal preferences and machine-specific guidance in git-ignored `*.local` files or directories, such as `AGENTS.local.md` or `SimPE.local/`, rather than in shared project instructions. Check for relevant local guidance before environment-specific work.
