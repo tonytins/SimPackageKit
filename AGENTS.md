@@ -6,7 +6,7 @@ SimPackageKit is a Swift port of [SimPE](https://github.com/frankwilco/SimPE), t
 
 At the root:
 
-- `Sources/SimPackageKit/` holds the library. `PackageFile.swift` covers the package, its header, and its index; `PackedFile.swift` covers packed files, descriptors, and aliases; `SimPackageKit.swift` holds the protocols the two share.
+- `Sources/SimPackageKit/` holds the library. `PackageFile.swift` covers the package container, with its header in `PackageHeader.swift`, descriptors in `PackedFileDescriptor.swift`, and errors in `PackageError.swift`; `Binary.swift` reads and writes little-endian words; `PackedFile.swift` covers packed files and aliases; `SimPackageKit.swift` holds the protocols the two share.
 - `Tests/SimPackageKitTests/` covers it with Swift Testing.
 - `Package.swift` defines the `SimPackageKit` library product and its targets.
 - `Example/` is a separate SwiftPM package that consumes the library through a local path dependency (`..`). It exists to check the library from a client's side, and must never become part of the library itself. It finds The Sims 2 through the `TS2_PATH` environment variable using [swift-configuration](https://github.com/apple/swift-configuration).
@@ -26,7 +26,7 @@ Favor forward compatibility: older readers should safely handle what newer write
 - Test both directions: old data with the new reader, and new optional data with a reader that doesn't know it.
 - Add only the compatibility behavior the format needs, without speculative extension machinery.
 - Port what the format does, not how SimPE's code did it, and match the behavior tools and the game rely on.
-- The library declares no platform minimums beyond SwiftPM's defaults and imports nothing outside the standard library today. Keep it that way unless a requirement needs more. Linux is expected to work; Windows and the Apple mobile platforms are untested, and nothing may claim otherwise.
+- The library declares no platform minimums beyond SwiftPM's defaults and imports only the standard library and Foundation, for `Data`. Keep it that way unless a requirement needs more. Linux is expected to work; Windows and the Apple mobile platforms are untested, and nothing may claim otherwise.
 - `Example` requires macOS 15, because swift-configuration does. Dependencies a client needs don't raise the library's own minimums.
 
 ## Build and test
@@ -117,6 +117,8 @@ Trust the reader. Lead with the outcome or decision, explain only what matters, 
 #### User-facing text
 
 The library's errors and documentation are what a client's users end up seeing. Tony Bark and other developers write documentation however they like.
+
+Favor descriptive writing unless something requires a prescriptive position.
 
 **Errors** name what failed and where, such as the offset, field, or file, and stop there.
 

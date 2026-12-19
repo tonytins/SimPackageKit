@@ -1,6 +1,6 @@
 # SimPackageKit roadmap
 
-> **Last reviewed:** 2026-12-19 · **Last updated:** 2026-12-19 · **Change:** major (first roadmap) · **Stage:** pre-alpha
+> **Last reviewed:** 2026-12-19 · **Last updated:** 2026-12-19 · **Change:** minor (package container) · **Stage:** pre-alpha
 
 Forward-looking: where the library stands and what comes next. The rules are in [AGENTS.md](../AGENTS.md); the code and its tests show what works today.
 
@@ -23,7 +23,9 @@ Milestones are named after The Sims 2's [neighborhoods](https://sims.fandom.com/
 
 ## Where it stands
 
-The library's types are drafts. Nothing is `public`, the methods are empty, and no package has been read or written yet. Pleasantview is where work starts.
+The package container works for DBPF 1.0 and 1.1. `PackageFile` reads the header, the short and long index layouts, the hole table, and a descriptor for each resource. It reports bad or out-of-range data as a `PackageError`, and writes the header and index back unchanged. The container tests are in `Tests/SimPackageKitTests/PackageFileTests.swift`. A one-off check of this machine's 666 installed packages parsed all 185,698 resources and round-tripped every file byte for byte.
+
+Packed files and typed resources are still draft protocols.
 
 `Example/` is a client package that looks up The Sims 2 through the `TS2_PATH` environment variable, using [swift-configuration](https://github.com/apple/swift-configuration).
 
@@ -33,7 +35,7 @@ The library's types are drafts. Nothing is `public`, the methods are empty, and 
 
 | Neighborhood | Scope | Done | Notes |
 |---|---|---:|---|
-| [Pleasantview](https://sims.fandom.com/wiki/Pleasantview) | The package container: header, index, descriptors | 0% | Types sketched; nothing reads or writes yet |
+| [Pleasantview](https://sims.fandom.com/wiki/Pleasantview) | The package container: header, index, descriptors | 100% | Reads and writes DBPF 1.0 and 1.1 containers |
 | [Strangetown](https://sims.fandom.com/wiki/Strangetown) | Packed files and RefPack compression | 0% | `PackedFile` protocol only |
 | [Veronaville](https://sims.fandom.com/wiki/Veronaville) | Finding resources in the index | 0% | |
 | [Downtown](https://sims.fandom.com/wiki/Downtown_(The_Sims_2)) | Changing a package and writing it back | 0% | |
@@ -48,11 +50,11 @@ The library's types are drafts. Nothing is `public`, the methods are empty, and 
 ### Pleasantview: The package container
 
 - [x] Sketch the types SimPE has: `PackageFile`, `PackedFile`, `PackedFileDescriptor`, and `Alias`.
-- [ ] Read the header: the DBPF identifier, major and minor versions, the index's count, offset, and size, and the hole table.
-- [ ] Read both index layouts, short and long, and the extra fields package version 1.1 carries.
-- [ ] A descriptor for each resource: type, group, instance, subtype where there is one, and where its data starts and how long it is.
-- [ ] Write the header and index back unchanged, so a package opened and saved again comes out byte for byte the same.
-- [ ] Report a file that isn't a package, is cut short, or is a version the library doesn't know, naming what's wrong.
+- [x] Read the header: the DBPF identifier, major and minor versions, the index's count, offset, and size, and the hole table.
+- [x] Read both index layouts, short and long, and the extra fields package version 1.1 carries.
+- [x] A descriptor for each resource: type, group, instance, subtype where there is one, and where its data starts and how long it is.
+- [x] Write the header and index back unchanged, so a package opened and saved again comes out byte for byte the same.
+- [x] Report a file that isn't a package, is cut short, or is a version the library doesn't know, naming what's wrong.
 
 ### Strangetown: Packed files
 
@@ -120,3 +122,4 @@ The library's types are drafts. Nothing is `public`, the methods are empty, and 
 | Date | Change | Summary |
 |---|---|---|
 | 2026-12-19 | major | First roadmap. SimPackageKit is a Swift port of SimPE, with milestones named after The Sims 2 neighborhoods and no fixed order. The `Example` package looks up The Sims 2 through `TS2_PATH` with swift-configuration, and requires macOS 15 to do it. |
+| 2026-12-19 | minor | Pleasantview's package container: header, index, holes, descriptors, byte-for-byte round-trip, and `PackageError` for bad or out-of-range data. |

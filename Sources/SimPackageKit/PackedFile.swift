@@ -58,26 +58,3 @@ protocol PackedFileName {
     /// Header for this descrption
     var descriptionHeader: String { get set }
 }
-
-struct FileDescriptorData {
-    var group: UInt
-    var instance: UInt
-    var subType: UInt
-    var type: UInt
-    var typeName: Alias
-}
-
-protocol PackedFileDescriptor {
-    
-    /// Creates a clone of the object data
-    func clone() -> FileDescriptorData
-    
-    /// Same as userData() but you can decide if the changedUserData() event gets fired
-    /// - Parameters:
-    ///   - data: The new user data
-    ///   - fire: True if you want to fire a changedUserData() evebt
-    func setUserData(data: [UInt], fire: Bool)
-    
-    /// Returns the default string to display in the resource list
-    func toResListString() -> String
-}

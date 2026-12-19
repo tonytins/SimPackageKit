@@ -12,7 +12,7 @@ struct Example {
             exit(1)
         }
 
-        var isDirectory: Bool = false
+        var isDirectory: ObjCBool = false
         guard FileManager.default.fileExists(atPath: path, isDirectory: &isDirectory), isDirectory.boolValue else {
             print("TS2_PATH points at \(path), which is not a folder.")
             exit(1)
