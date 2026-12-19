@@ -23,6 +23,7 @@ public struct PackageFile: Sendable {
 
     let header: PackageHeader
     let holes: [PackageHole]
+    private let compressedFileList: CompressedFileList
     private let storage: Data
 
     /// Opens a package from its bytes.
@@ -37,12 +38,14 @@ public struct PackageFile: Sendable {
         let index = try Self.readIndex(in: data, header: header, fileSize: fileSize)
         let holes = try Self.readHoles(in: data, header: header, fileSize: fileSize)
         try Self.validateResources(index, fileSize: fileSize)
+        let compressedFileList = CompressedFileList.read(in: data, header: header, index: index)
 
         self.majorVersion = header.majorVersion
         self.minorVersion = header.minorVersion
         self.index = index
         self.header = header
         self.holes = holes
+        self.compressedFileList = compressedFileList
         self.storage = data
     }
 
@@ -62,6 +65,66 @@ public struct PackageFile: Sendable {
         let start = output.startIndex
         output.replaceSubrange(start..<(start + headerBytes.count), with: headerBytes)
         return output
+    }
+
+    /// Returns the bytes a resource occupies in the package.
+    ///
+    /// The bytes are returned exactly as stored, including the 9-byte RefPack
+    /// header when the resource is compressed.
+    ///
+    /// - Parameter descriptor: A descriptor from ``index``.
+    /// - Returns: The resource's stored bytes.
+    /// - Throws: ``PackageError/outOfRange(field:offset:length:fileSize:)``
+    ///   when the descriptor points outside the package.
+    public func storedData(for descriptor: PackedFileDescriptor) throws -> Data {
+        let start = UInt64(descriptor.offset)
+        let end = start + UInt64(descriptor.size)
+        guard end <= UInt64(storage.count) else {
+            throw PackageError.outOfRange(
+                field: "resource",
+                offset: descriptor.offset,
+                length: UInt64(descriptor.size),
+                fileSize: storage.count
+            )
+        }
+        let lower = storage.startIndex + Int(descriptor.offset)
+        return storage[lower..<(lower + Int(descriptor.size))]
+    }
+
+    /// Returns a resource with its compressed data decoded.
+    ///
+    /// Package version 1.1 takes the uncompressed size from the compressed
+    /// file directory when it has an entry; otherwise the 3-byte header is
+    /// used. Version 1.0 always uses the 3-byte header, as SimPE does.
+    ///
+    /// - Parameter descriptor: A descriptor from ``index``.
+    /// - Returns: The resource and its decoded bytes.
+    /// - Throws: A ``PackageError`` when the descriptor points outside the
+    ///   package, or a ``PackedFileError`` when the compressed stream is
+    ///   malformed.
+    public func packedFile(for descriptor: PackedFileDescriptor) throws -> PackedFile {
+        let stored = try storedData(for: descriptor)
+        let declared: UInt32?
+        if majorVersion == 1 && minorVersion == 1 {
+            declared = compressedFileList.uncompressedSize(for: ResourceKey(descriptor))
+        } else {
+            declared = nil
+        }
+        return try PackedFile(descriptor: descriptor, storedData: stored, declaredSize: declared)
+    }
+
+    /// Returns the resource at a position in ``index``.
+    ///
+    /// - Parameter position: A position in ``index``.
+    /// - Returns: The resource and its decoded bytes.
+    /// - Throws: ``PackageError/indexOutOfRange(position:count:)`` when the
+    ///   position is outside the index, or the errors from
+    ///   ``packedFile(for:)``.
+    public func packedFile(at position: Int) throws -> PackedFile {
+        guard index.indices.contains(position) else {
+            throw PackageError.indexOutOfRange(position: position, count: index.count)
+        }
+        return try packedFile(for: index[position])
     }
 
     private func encodedIndex() -> [UInt8] {
@@ -181,5 +244,17 @@ public struct PackageFile: Sendable {
         guard end <= UInt64(fileSize) else {
             throw PackageError.outOfRange(field: field, offset: offset, length: length, fileSize: fileSize)
         }
+    }
+}
+
+extension Data {
+    /// Returns the bytes a descriptor points at, or nil when they are outside
+    /// the data.
+    func resourceSlice(for descriptor: PackedFileDescriptor) -> Data? {
+        let start = UInt64(descriptor.offset)
+        let end = start + UInt64(descriptor.size)
+        guard end <= UInt64(count) else { return nil }
+        let lower = startIndex + Int(descriptor.offset)
+        return self[lower..<(lower + Int(descriptor.size))]
     }
 }

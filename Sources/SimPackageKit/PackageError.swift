@@ -16,6 +16,9 @@ public enum PackageError: Error, Equatable, Sendable {
 
     /// A table or resource extends past the end of the file.
     case outOfRange(field: String, offset: UInt32, length: UInt64, fileSize: Int)
+
+    /// A position is outside the package's resource index.
+    case indexOutOfRange(position: Int, count: Int)
 }
 
 extension PackageError: LocalizedError {
@@ -33,6 +36,8 @@ extension PackageError: LocalizedError {
             return "Unsupported index version \(minor)."
         case .outOfRange(let field, let offset, let length, let fileSize):
             return "Out of range: \(field) at offset \(offset) with length \(length), file is \(fileSize) bytes."
+        case .indexOutOfRange(let position, let count):
+            return "Index position \(position) is out of range for \(count) resources."
         }
     }
 }

@@ -1,60 +1,74 @@
-// SimPE designed this as an interface, but it's usage
-// is more similar to a struct.
+import Foundation
+
+// SimPE designed this as an interface, but its use is more like a struct.
 struct Alias {
-    
     var id: UInt
-    
-    /// The long name
+
+    /// The long name.
     var name: String
-    
-    
-    /// Can be used to store meta information with alias entry\
-    // Rough equivalent of object[] in SimPE's IAlias
+
+    /// Stores meta information with the alias entry.
+    // Rough equivalent of object[] in SimPE's IAlias.
     var tag: [Any]
 }
 
-protocol PackedFile {
-    
-    /// Return true if the packed file is compressed
-    var isCompressed: Bool { get set }
-    
-    /// Returns the size of the file
-    var size: Int { get }
-    
-    /// Returns the file's signature
-    // Original implementation says that this
-    // also returns the size of the file?
-    var signature: UInt16 { get set }
-    
-    /// Returns the uncompressed file size
-    var uncompressedSize: UInt8 { get set }
-    
-    /// Returns the plain file data (might be compressed)
-    var data: [UInt8] { get set }
-    
-    /// Returns the plain file data (might be compressed)
-    var plainData: [UInt8] { get set }
-    
-    /// Returns the plain file data. If the packed file is compressed it will be decompressed.
-    var uncompressedData: [UInt8] { get set }
-    
-    /// Returns the uncompressed data
-    /// - Parameter maxSize: Maximum number of bytes that should be returned
-    func uncompressedData(maxSize: Int) -> Array<UInt8>
-    
-    /// Returns part of a decompressed file
-    /// - Parameter size: Max number of bytes to decompress
-    func decompress(size: Float) -> Array<UInt8>
+/// A resource's stored bytes and, when compressed, its decoded bytes.
+///
+/// A compressed resource's ``storedData`` includes the 9-byte RefPack header.
+/// ``uncompressedData`` is decoded once, when the packed file is created, and
+/// is the same bytes as ``storedData`` for a plain resource.
+public struct PackedFile: Sendable, Equatable {
+    /// The resource's key and location in the package.
+    public let descriptor: PackedFileDescriptor
+
+    /// Whether the resource is stored as a RefPack stream.
+    public let isCompressed: Bool
+
+    /// The uncompressed size the package declares for the resource.
+    public let uncompressedSize: UInt32
+
+    /// The bytes exactly as stored in the package.
+    public let storedData: Data
+
+    /// The resource's decoded bytes.
+    public let uncompressedData: Data
+
+    init(
+        descriptor: PackedFileDescriptor,
+        storedData: Data,
+        declaredSize: UInt32?
+    ) throws {
+        let compressed = RefPack.isCompressed(storedData)
+        let size: UInt32
+        if compressed {
+            guard let headerSize = RefPack.uncompressedSize(in: storedData) else {
+                throw PackedFileError.truncatedHeader(available: storedData.count)
+            }
+            size = declaredSize ?? headerSize
+        } else {
+            // The package slices by the descriptor's UInt32 size.
+            size = UInt32(storedData.count)
+        }
+
+        self.descriptor = descriptor
+        self.isCompressed = compressed
+        self.uncompressedSize = size
+        self.storedData = storedData
+        if compressed {
+            self.uncompressedData = try RefPack.decompress(storedData, uncompressedSize: size)
+        } else {
+            self.uncompressedData = storedData
+        }
+    }
 }
 
-/// The protocol implmenets methods that must be provided by a PackedFile wrapped
+/// The protocol implements methods that must be provided by a PackedFile wrapper.
 protocol PackedFileName {
-    
     var resourceName: String { get set }
-    
-    /// Description for this package
+
+    /// Description for this package.
     var description: String { get set }
-    
-    /// Header for this descrption
+
+    /// Header for this description.
     var descriptionHeader: String { get set }
 }

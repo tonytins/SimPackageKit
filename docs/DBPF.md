@@ -15,7 +15,7 @@ SimPackageKit reads and writes the DBPF 1.0 and 1.1 container used by The Sims 2
 | Index layout marker | `0x3C` index minor in 1.1 (1 short, 2 long) | `0x3C` index version 3, plus index type at the index start | `0x3C` reads 3, plus index type at the index start |
 | Index entries | fixed 20 or 24 bytes | variable DWORD fields selected by an index type bitfield | variable DWORD fields per index type 4 to 7 |
 | Instance key | 32-bit, with a second instance word in long entries | split into InstanceHi and InstanceLo | 32-bit |
-| Compression | Indicated by a DIR resource, not the index; 9-byte chunk header with `0x10FB` | Sizes and compression flag sit in each index entry; compression is documented separately | Sizes and compression flag sit in each index entry; 5-byte chunk header with `0x10FB` or `0x50FB` |
+| Compression | Indicated by a DIR resource, not the index; 9-byte chunk header with the bytes `10 FB` (little-endian WORD `0xFB10`) | Sizes and compression flag sit in each index entry; compression is documented separately | Sizes and compression flag sit in each index entry; 5-byte chunk header with the bytes `10 FB` or `50 FB` |
 | Holes | Hole table in header and body | Not in the header | Old hole fields remain, role unclear |
 
 ## DBPF 1.x (The Sims 2)
@@ -48,7 +48,7 @@ Index entries:
 - Long, 24 bytes: Type, Group, Instance, Second Instance (also called SubType), Offset, Size. Version 1.1 with index minor 2.
 - Hole entry, 8 bytes: offset, size. Holes are junk data left where a resource was deleted.
 
-Compression is recorded per resource in a DIR resource, not in the index. A compressed chunk has a 9-byte header: a DWORD compressed size, a WORD compression ID of `0x10FB`, and 3 bytes for the uncompressed size.
+Compression is recorded per resource in a DIR resource, not in the index. A compressed chunk has a 9-byte header: a DWORD compressed size, a two-byte compression ID stored as the bytes `10 FB` (a little-endian WORD of `0xFB10`, as SimPE defines it), and 3 bytes for the uncompressed size. Some references write the ID as `0x10FB` by reading the stored bytes in order.
 
 In practice, an install of The Sims 2 can hold a mix of versions and layouts. The 666 packages checked from one install contained 661 version 1.1 packages and 5 version 1.0 packages. Among the 1.1 packages, 220 used short entries and 441 used long entries.
 
@@ -102,11 +102,12 @@ The index begins with an index type DWORD. SimsWiki documents four cases:
 
 Per-entry fields are group and instance (or just instance for type 7), chunk offset, disk size with bit `0x80000000`, memory size (uncompressed), a compressed WORD (0 or `0xFFFF`), and an unknown WORD. SimsWiki presents 4 to 7 as separate cases. The pattern of sharing type and group in a prefix is the same idea The Sims 3 expresses with a bitfield.
 
-Compressed chunks use a 5-byte header: a two-byte compression type (`0x10FB` or `0x50FB`) followed by a 3-byte big-endian uncompressed size. The 5 bytes count toward the compressed size in the index. The compression itself is compatible with DBPF 1.
+Compressed chunks use a 5-byte header: a two-byte compression type stored as `10 FB` or `50 FB` (SimsWiki writes these as `0x10FB` and `0x50FB`), followed by a 3-byte big-endian uncompressed size. The 5 bytes count toward the compressed size in the index. The compression itself is compatible with DBPF 1.
 
 ## What the library supports today
 
 - DBPF 1.0 and 1.1 packages can be opened, validated, and written back byte for byte. See `PackageFile`, `PackageHeader`, and `PackedFileDescriptor` for the implemented rules.
+- Compressed resources can be read and decoded. `PackedFile` carries the stored bytes and the decoded bytes, taking the declared size from the compressed file directory for version 1.1 or from the 3-byte header otherwise. Encoding compressed resources is not implemented yet.
 - DBPF 2.0 shares the `DBPF` magic, so a version 2.0 file reports `PackageError.unsupportedVersion(major: 2, minor: 0)` rather than `notAPackage`.
 - Unknown index layouts report `PackageError.unsupportedIndexVersion(minor:)`.
 - `PackedFileDescriptor.subtype` is the second instance word from a long index entry. In DBPF 2.0 terms, it lines up with InstanceHi.
