@@ -1,6 +1,6 @@
 # SimPackageKit roadmap
 
-> **Last reviewed:** 2026-12-19 · **Last updated:** 2026-12-19 · **Change:** minor (package container) · **Stage:** pre-alpha
+> **Last reviewed:** 2026-12-19 · **Last updated:** 2026-12-19 · **Change:** patch (DBPF format overview) · **Stage:** pre-alpha
 
 Forward-looking: where the library stands and what comes next. The rules are in [AGENTS.md](../AGENTS.md); the code and its tests show what works today.
 
@@ -123,3 +123,4 @@ Packed files and typed resources are still draft protocols.
 |---|---|---|
 | 2026-12-19 | major | First roadmap. SimPackageKit is a Swift port of SimPE, with milestones named after The Sims 2 neighborhoods and no fixed order. The `Example` package looks up The Sims 2 through `TS2_PATH` with swift-configuration, and requires macOS 15 to do it. |
 | 2026-12-19 | minor | Pleasantview's package container: header, index, holes, descriptors, byte-for-byte round-trip, and `PackageError` for bad or out-of-range data. |
+| 2026-12-19 | patch | Document the DBPF header, index, hole, and compression differences across DBPF 1.x, DBPF 2.0 (The Sims 3), and Spore in `docs/DBPF.md`. |

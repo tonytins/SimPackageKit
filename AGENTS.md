@@ -10,7 +10,7 @@ At the root:
 - `Tests/SimPackageKitTests/` covers it with Swift Testing.
 - `Package.swift` defines the `SimPackageKit` library product and its targets.
 - `Example/` is a separate SwiftPM package that consumes the library through a local path dependency (`..`). It exists to check the library from a client's side, and must never become part of the library itself. It finds The Sims 2 through the `TS2_PATH` environment variable using [swift-configuration](https://github.com/apple/swift-configuration).
-- `docs/ROADMAP.md` holds the milestones, named after The Sims 2 neighborhoods, and the revision history.
+- `docs/ROADMAP.md` holds the milestones, named after The Sims 2 neighborhoods, and the revision history. `docs/DBPF.md` describes the DBPF format across versions and the differences between them.
 - SimPE lives on [GitHub](https://github.com/frankwilco/SimPE). A local checkout, when there is one, is listed in `AGENTS.local.md`; read that before searching for SimPE's code.
 
 ### Compatibility and platforms
@@ -142,7 +142,8 @@ Describe only what works today.
 
 - `README.md` when setup or build steps change, and this file when the layout or rules change.
 - `docs/ROADMAP.md`: tick what landed or take it off the open list, with evidence, and add a revision-history line. Leave scope decisions to Tony Bark.
-- Format notes belong beside the type that implements them, so a reader meets the rule where it applies.
+- `docs/DBPF.md`: the format overview across DBPF versions and their differences. Update it when a version difference is discovered or checked.
+- Per-type format notes belong beside the type that implements them, so a reader meets the rule where it applies.
 - State breaking changes, new dependencies, and anything you couldn't verify in the summary or commit message. If you notice a risk outside your task, report it rather than fixing it quietly.
 
 ## Personal Configuration
