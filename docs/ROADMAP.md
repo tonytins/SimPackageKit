@@ -1,6 +1,6 @@
 # SimPackageKit roadmap
 
-> **Last reviewed:** 2026-12-19 · **Last updated:** 2026-12-19 · **Change:** patch (Strangetown phase 1) · **Stage:** pre-alpha
+> **Last reviewed:** 2026-12-19 · **Last updated:** 2026-12-19 · **Change:** patch (Strangetown phase 2) · **Stage:** pre-alpha
 
 Forward-looking: where the library stands and what comes next. The rules are in [AGENTS.md](../AGENTS.md); the code and its tests show what works today.
 
@@ -27,7 +27,9 @@ The package container works for DBPF 1.0 and 1.1. `PackageFile` reads the header
 
 Packed resources can be read and decoded. `PackedFile` holds a resource's descriptor, stored bytes, and decoded bytes. `PackageFile` returns stored bytes with `storedData(for:)` and a decoded `PackedFile` with `packedFile(for:)` or `packedFile(at:)`. Version 1.1 packages take the uncompressed size from the compressed file directory when it has an entry; otherwise, and for version 1.0, the 3-byte RefPack header supplies it. A malformed RefPack stream throws `PackedFileError` instead of allocating what it claims. A one-off check of the installed packages decoded all 151,785 compressed resources with no failures, and every decoded resource matched an independent port of SimPE's decoder byte for byte. The tests are in `Tests/SimPackageKitTests/PackedFileTests.swift`.
 
-`PackedFile` encoding (compression) is next. Typed resources remain draft protocols.
+`RefPack.compress(_:)` encodes RefPack streams, including the 9-byte header, for data up to the 24-bit header limit. It uses greedy match finding with a 64K hash table and bounded hash chains, covering all copy and literal commands. It is internal for now, and package writing does not store compressed resources yet. A one-off check recompressed all 570,593,252 decoded bytes from the 151,785 compressed resources in the local install; an independent port of SimPE's decoder accepted every stream and reproduced each resource byte for byte. The encoder tests are in `Tests/SimPackageKitTests/RefPackTests.swift`.
+
+Exposing compression and writing it into packages is next, along with the game check for compressed streams. Typed resources remain draft protocols.
 
 `Example/` is a client package that looks up The Sims 2 through the `TS2_PATH` environment variable, using [swift-configuration](https://github.com/apple/swift-configuration).
 
@@ -38,7 +40,7 @@ Packed resources can be read and decoded. `PackedFile` holds a resource's descri
 | Neighborhood | Scope | Done | Notes |
 |---|---|---:|---|
 | [Pleasantview](https://sims.fandom.com/wiki/Pleasantview) | The package container: header, index, descriptors | 100% | Reads and writes DBPF 1.0 and 1.1 containers |
-| [Strangetown](https://sims.fandom.com/wiki/Strangetown) | Packed files and RefPack compression | 80% | Decoding done; encoding next |
+| [Strangetown](https://sims.fandom.com/wiki/Strangetown) | Packed files and RefPack compression | 80% | Decoding and internal encoding done; game check awaits package writing |
 | [Veronaville](https://sims.fandom.com/wiki/Veronaville) | Finding resources in the index | 0% | |
 | [Downtown](https://sims.fandom.com/wiki/Downtown_(The_Sims_2)) | Changing a package and writing it back | 0% | |
 | [Bluewater Village](https://sims.fandom.com/wiki/Bluewater_Village) | The game's own packages | 0% | |
@@ -127,3 +129,4 @@ Packed resources can be read and decoded. `PackedFile` holds a resource's descri
 | 2026-12-19 | minor | Pleasantview's package container: header, index, holes, descriptors, byte-for-byte round-trip, and `PackageError` for bad or out-of-range data. |
 | 2026-12-19 | patch | Document the DBPF header, index, hole, and compression differences across DBPF 1.x, DBPF 2.0 (The Sims 3), and Spore in `docs/DBPF.md`. |
 | 2026-12-19 | patch | Strangetown phase 1: read and decode packed resources. `PackedFile` with stored and decoded bytes, `PackedFileError`, a bounded RefPack decoder, and compressed file directory lookups. |
+| 2026-12-19 | patch | Strangetown phase 2: internal RefPack encoder with round-trip tests, checked against an independent decoder over the local install's compressed resources. |

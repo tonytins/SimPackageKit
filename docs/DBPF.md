@@ -107,7 +107,8 @@ Compressed chunks use a 5-byte header: a two-byte compression type stored as `10
 ## What the library supports today
 
 - DBPF 1.0 and 1.1 packages can be opened, validated, and written back byte for byte. See `PackageFile`, `PackageHeader`, and `PackedFileDescriptor` for the implemented rules.
-- Compressed resources can be read and decoded. `PackedFile` carries the stored bytes and the decoded bytes, taking the declared size from the compressed file directory for version 1.1 or from the 3-byte header otherwise. Encoding compressed resources is not implemented yet.
+- Compressed resources can be read and decoded. `PackedFile` carries the stored bytes and the decoded bytes, taking the declared size from the compressed file directory for version 1.1 or from the 3-byte header otherwise.
+- `RefPack.compress(_:)` encodes RefPack streams with the 9-byte header, up to the 24-bit uncompressed size limit. It is internal for now; the public API does not expose it and package writing does not store compressed resources yet. Its output was checked against an independent port of SimPE's decoder for every compressed resource in the local install.
 - DBPF 2.0 shares the `DBPF` magic, so a version 2.0 file reports `PackageError.unsupportedVersion(major: 2, minor: 0)` rather than `notAPackage`.
 - Unknown index layouts report `PackageError.unsupportedIndexVersion(minor:)`.
 - `PackedFileDescriptor.subtype` is the second instance word from a long index entry. In DBPF 2.0 terms, it lines up with InstanceHi.
