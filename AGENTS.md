@@ -2,15 +2,16 @@
 
 ## Project structure
 
-SimPackageKit is a Swift library for reading and writing `.package` files from The Sims 2 and later, by Tony Bark. It re-implements the package model from SimPE, the .NET editor for the same files, in Swift. SimPE is a reference only: it is never a runtime dependency, and this project's decisions win where the two disagree.
+SimPackageKit is a Swift port of [SimPE](https://github.com/frankwilco/SimPE), the .NET editor for The Sims 2's `.package` files, by Tony Bark. SimPE is a reference only: it is never a runtime dependency, and this project's decisions win where the two disagree. Where the two disagree on a file, the game wins.
 
 At the root:
 
 - `Sources/SimPackageKit/` holds the library. `PackageFile.swift` covers the package, its header, and its index; `PackedFile.swift` covers packed files, descriptors, and aliases; `SimPackageKit.swift` holds the protocols the two share.
 - `Tests/SimPackageKitTests/` covers it with Swift Testing.
 - `Package.swift` defines the `SimPackageKit` library product and its targets.
-- `Example/` is a separate SwiftPM package that consumes the library through a local path dependency (`..`). It exists to check the library from a client's side, and must never become part of the library itself.
-- `SimPE.local/` is a git-ignored checkout of SimPE, kept as reference material. Read it; don't depend on it.
+- `Example/` is a separate SwiftPM package that consumes the library through a local path dependency (`..`). It exists to check the library from a client's side, and must never become part of the library itself. It finds The Sims 2 through the `TS2_PATH` environment variable using [swift-configuration](https://github.com/apple/swift-configuration).
+- `docs/ROADMAP.md` holds the milestones, named after The Sims 2 neighborhoods, and the revision history.
+- SimPE lives on [GitHub](https://github.com/frankwilco/SimPE). A local checkout, when there is one, is listed in `AGENTS.local.md`; read that before searching for SimPE's code.
 
 ### Compatibility and platforms
 
@@ -25,7 +26,8 @@ Favor forward compatibility: older readers should safely handle what newer write
 - Test both directions: old data with the new reader, and new optional data with a reader that doesn't know it.
 - Add only the compatibility behavior the format needs, without speculative extension machinery.
 - Port what the format does, not how SimPE's code did it, and match the behavior tools and the game rely on.
-- The package declares no platform minimums beyond SwiftPM's defaults and imports nothing outside the standard library today. Keep it that way unless a requirement needs more. Linux is expected to work; Windows and the Apple mobile platforms are untested, and nothing may claim otherwise.
+- The library declares no platform minimums beyond SwiftPM's defaults and imports nothing outside the standard library today. Keep it that way unless a requirement needs more. Linux is expected to work; Windows and the Apple mobile platforms are untested, and nothing may claim otherwise.
+- `Example` requires macOS 15, because swift-configuration does. Dependencies a client needs don't raise the library's own minimums.
 
 ## Build and test
 
@@ -34,6 +36,8 @@ swift build # must build with no new warnings
 swift test  # the tests
 cd Example && swift run Example # the library as a client sees it
 ```
+
+`Example` reads `TS2_PATH` for The Sims 2's folder and says plainly when it's unset or not a folder. When it's set, it runs against a real install; leave it unset on a machine without the game.
 
 The build must finish without new warnings, and the package's tests must pass. Passing tests do not prove the product works.
 
@@ -56,7 +60,7 @@ The build must finish without new warnings, and the package's tests must pass. P
 Approved:
 
 - Tony Bark's packages, once one fits.
-- Apple's packages, such as `swift-argument-parser` and `swift-log`, for a tool built on this library. Swift Testing ships with the toolchain.
+- Apple's packages: `swift-configuration` in `Example`, and such as `swift-argument-parser` and `swift-log` for a tool built on this library. Swift Testing ships with the toolchain.
 - SimPE and the game's own files remain references, not runtime dependencies.
 
 Anything else needs Tony Bark's approval and must build on the supported platforms with pinned constraints. A dependency addition or version bump belongs in a change of its own and must be called out in the summary or commit message.
@@ -135,9 +139,10 @@ Document software in its own terms. Describe what it does and why it exists with
 Describe only what works today.
 
 - `README.md` when setup or build steps change, and this file when the layout or rules change.
+- `docs/ROADMAP.md`: tick what landed or take it off the open list, with evidence, and add a revision-history line. Leave scope decisions to Tony Bark.
 - Format notes belong beside the type that implements them, so a reader meets the rule where it applies.
 - State breaking changes, new dependencies, and anything you couldn't verify in the summary or commit message. If you notice a risk outside your task, report it rather than fixing it quietly.
 
 ## Personal Configuration
 
-Keep personal preferences and machine-specific guidance in git-ignored `*.local` files or directories, such as `AGENTS.local.md` or `SimPE.local/`, rather than in shared project instructions. Check for relevant local guidance before environment-specific work.
+Keep personal preferences and machine-specific guidance in git-ignored `*.local` files or directories, such as `AGENTS.local.md` or `SimPE.local/`, rather than in shared project instructions.

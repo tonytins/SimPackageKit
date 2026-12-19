@@ -5,8 +5,12 @@ import PackageDescription
 
 let package = Package(
     name: "Example",
+    platforms: [
+        .macOS(.v15),
+    ],
     dependencies: [
         .package(path: ".."),
+        .package(url: "https://github.com/apple/swift-configuration", from: "1.0.0"),
     ],
     targets: [
         // Targets are the basic building blocks of a package, defining a module or a test suite.
@@ -15,6 +19,7 @@ let package = Package(
             name: "Example",
             dependencies: [
                 .product(name: "SimPackageKit", package: "SimPackageKit"),
+                .product(name: "Configuration", package: "swift-configuration"),
             ],
             swiftSettings: [
                 .enableUpcomingFeature("ApproachableConcurrency"),

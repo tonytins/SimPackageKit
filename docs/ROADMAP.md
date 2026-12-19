@@ -1,0 +1,122 @@
+# SimPackageKit roadmap
+
+> **Last reviewed:** 2026-12-19 · **Last updated:** 2026-12-19 · **Change:** major (first roadmap) · **Stage:** pre-alpha
+
+Forward-looking: where the library stands and what comes next. The rules are in [AGENTS.md](../AGENTS.md); the code and its tests show what works today.
+
+Keep it current: when a piece of work lands, tick it or take it off the list, and add a line to the revision history.
+
+## Scope
+
+SimPackageKit is a Swift port of [SimPE](https://github.com/frankwilco/SimPE), the .NET editor for The Sims 2's `.package` files. In scope is the part of SimPE that reads and writes a package:
+
+- The package container: the header, the resource index, holes, and the descriptor for each resource.
+- Packed resources: compression, sizes, and the raw data SimPE keeps for each one.
+- The typed resources SimPE wraps, one type at a time.
+
+Out of scope for now:
+
+- SimPE's windows, wizards, and plugin host. An editor is a client of this library, not part of it.
+- Neighborhoods, lots, and Sims built out of packages. Those belong to whatever sits above the library.
+
+Milestones are named after The Sims 2's [neighborhoods](https://sims.fandom.com/wiki/Neighborhood): the premade ones and their sub-neighborhoods. The names are labels, not an order. This roadmap is deliberately loose and nonlinear: take up whichever milestone the work needs, and only the package container has to come first, since everything else reads and writes through it. Riverblossom Hills, Desiderata Valley, the vacation destinations, and the other names are kept for milestones not named yet.
+
+## Where it stands
+
+The library's types are drafts. Nothing is `public`, the methods are empty, and no package has been read or written yet. Pleasantview is where work starts.
+
+`Example/` is a client package that looks up The Sims 2 through the `TS2_PATH` environment variable, using [swift-configuration](https://github.com/apple/swift-configuration).
+
+## Milestones
+
+"Done" is the share of the milestone's checklist below that's complete.
+
+| Neighborhood | Scope | Done | Notes |
+|---|---|---:|---|
+| [Pleasantview](https://sims.fandom.com/wiki/Pleasantview) | The package container: header, index, descriptors | 0% | Types sketched; nothing reads or writes yet |
+| [Strangetown](https://sims.fandom.com/wiki/Strangetown) | Packed files and RefPack compression | 0% | `PackedFile` protocol only |
+| [Veronaville](https://sims.fandom.com/wiki/Veronaville) | Finding resources in the index | 0% | |
+| [Downtown](https://sims.fandom.com/wiki/Downtown_(The_Sims_2)) | Changing a package and writing it back | 0% | |
+| [Bluewater Village](https://sims.fandom.com/wiki/Bluewater_Village) | The game's own packages | 0% | |
+| [Sim State University](https://sims.fandom.com/wiki/Sim_State_University) | Typed resources, one at a time | 0% | |
+| [La Fiesta Tech](https://sims.fandom.com/wiki/La_Fiesta_Tech) | Repairing a damaged package | 0% | |
+| [Belladonna Cove](https://sims.fandom.com/wiki/Belladonna_Cove) | Resource types a client adds | 0% | |
+| [Académie Le Tour](https://sims.fandom.com/wiki/Académie_Le_Tour) | Cache files | 0% | `CacheFileTest` protocol only |
+
+## Milestone checklists
+
+### Pleasantview: The package container
+
+- [x] Sketch the types SimPE has: `PackageFile`, `PackedFile`, `PackedFileDescriptor`, and `Alias`.
+- [ ] Read the header: the DBPF identifier, major and minor versions, the index's count, offset, and size, and the hole table.
+- [ ] Read both index layouts, short and long, and the extra fields package version 1.1 carries.
+- [ ] A descriptor for each resource: type, group, instance, subtype where there is one, and where its data starts and how long it is.
+- [ ] Write the header and index back unchanged, so a package opened and saved again comes out byte for byte the same.
+- [ ] Report a file that isn't a package, is cut short, or is a version the library doesn't know, naming what's wrong.
+
+### Strangetown: Packed files
+
+- [ ] A packed file's signature and uncompressed size, with `0x10FB` marking a compressed resource as SimPE reads it.
+- [ ] Decompress RefPack/QFS streams, agreeing with SimPE and the game on real resources.
+- [ ] Compress resources so the game opens what the library writes.
+- [ ] Hand back compressed or plain data on request, decompressing once.
+- [ ] A resource whose stored size is wrong fails with an error instead of allocating what it claims.
+
+### Veronaville: Finding resources
+
+- [ ] Look up resources by type, group, and instance, including the lookups that ignore the group or the type, as SimPE's `ResourceIndex` does.
+- [ ] Handle a package that holds more than one resource under the same key.
+- [ ] The next free offset, as the index tracks it.
+
+### Downtown: Changing a package
+
+- [ ] Add a resource, replace one, and remove one, with SimPE's mark-for-deletion and `removeMarked` as the way marked ones go.
+- [ ] Offsets and sizes follow the change, and holes are kept or reclaimed the way SimPE does it.
+- [ ] Clone a package, descriptor and data together.
+- [ ] A write that fails partway leaves the package on disk as it was.
+- [ ] The game and SimPE both open what the library writes.
+
+### Bluewater Village: The game's own packages
+
+- [ ] Small synthetic packages in the repository for CI, with no game data.
+- [ ] Tests that read `TS2_PATH`, skipped when it isn't set, as SimPE's own checks against the game's files are.
+- [ ] Open every `.package` in an install: every index, every descriptor, no failures.
+- [ ] An install with a problem package reports it by file and carries on with the rest.
+
+### Sim State University: Typed resources
+
+- [ ] A registry from resource type to a Swift type that reads and writes its bytes.
+- [ ] The first wrappers, chosen from what an editor needs first to list and identify what's in a package.
+- [ ] Each wrapper round-trips every real resource of its type in an install unchanged.
+- [ ] A wrapper that doesn't know a field keeps it and writes it back.
+- [ ] A resource with no wrapper stays as bytes and is written back unchanged.
+
+### La Fiesta Tech: Repair
+
+- [ ] Find the index when the header points at the wrong place, as SimPE's `PackageRepair` does.
+- [ ] Report what's damaged: the index, the holes, or a descriptor pointing past the data.
+- [ ] Rebuild an index from the resources that are still there.
+- [ ] Run against damaged packages from a real downloads folder, with SimPE's result beside it.
+
+### Belladonna Cove: Resource types a client adds
+
+- [ ] A public registry, so a client such as an editor adds its own resource types without changing this package.
+- [ ] The library works with no wrappers registered.
+
+### Académie Le Tour: Cache files
+
+- [ ] The game's cache files, the ones SimPE's `CacheFileTest` covers.
+
+## Risks
+
+- SimPE holds years of fixes for packages the game and mod tools write. Each quirk has to be found and ported, not guessed.
+- Synthetic fixtures pass while a player's downloads folder holds variants only real files show. The `TS2_PATH` tests are the check.
+- RefPack streams come from more than one tool. A decoder that's too strict, or too loose, fails on real packages.
+- Writing is only known to be right when the game opens the result. Until then, a round-trip proves only that the library agrees with itself.
+- One person's evenings.
+
+## Revision history
+
+| Date | Change | Summary |
+|---|---|---|
+| 2026-12-19 | major | First roadmap. SimPackageKit is a Swift port of SimPE, with milestones named after The Sims 2 neighborhoods and no fixed order. The `Example` package looks up The Sims 2 through `TS2_PATH` with swift-configuration, and requires macOS 15 to do it. |

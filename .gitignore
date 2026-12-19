@@ -49,4 +49,8 @@ xcuserdata/
 /*.gcno
 **/xcshareddata/WorkspaceSettings.xcsettings
 
+### Local ###
+*.local
+*.local.md
+
 # End of https://www.toptal.com/developers/gitignore/api/obsidian,visualstudiocode,swiftpackagemanager,xcode
