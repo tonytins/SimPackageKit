@@ -34,6 +34,7 @@ Favor forward compatibility: older readers should safely handle what newer write
 ```sh
 swift build # must build with no new warnings
 swift test  # the tests
+swift package generate-documentation --target SimPackageKit --warnings-as-errors
 cd Example && swift run Example # the library as a client sees it
 ```
 
@@ -61,6 +62,7 @@ Approved:
 
 - Tony Bark's packages, once one fits.
 - Apple's packages: `swift-configuration` in `Example`, and such as `swift-argument-parser` and `swift-log` for a tool built on this library. Swift Testing ships with the toolchain.
+- Every Swift package: the `swiftlang/swift-docc-plugin` build-tool plugin for generating documentation. It is not a runtime dependency.
 - SimPE and the game's own files remain references, not runtime dependencies.
 
 Anything else needs Tony Bark's approval and must build on the supported platforms with pinned constraints. A dependency addition or version bump belongs in a change of its own and must be called out in the summary or commit message.
